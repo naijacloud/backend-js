@@ -1,0 +1,130 @@
+{
+  "name": "@naijacloud/backend",
+  "version": "0.1.0",
+  "description": "Official JavaScript SDK for Naijacloud Backend: auth, database, storage, realtime and functions. Each part works on its own.",
+  "license": "MIT",
+  "author": "Naija Cloud",
+  "homepage": "https://www.naijacloud.com/docs/backend/sdk/js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/naijacloud/backend-js.git"
+  },
+  "bugs": {
+    "url": "https://github.com/naijacloud/backend-js/issues"
+  },
+  "keywords": [
+    "naijacloud",
+    "backend",
+    "auth",
+    "postgres",
+    "postgrest",
+    "storage",
+    "realtime",
+    "functions",
+    "supabase",
+    "sdk"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./auth": {
+      "import": {
+        "types": "./dist/auth.d.ts",
+        "default": "./dist/auth.js"
+      },
+      "require": {
+        "types": "./dist/auth.d.cts",
+        "default": "./dist/auth.cjs"
+      }
+    },
+    "./db": {
+      "import": {
+        "types": "./dist/db.d.ts",
+        "default": "./dist/db.js"
+      },
+      "require": {
+        "types": "./dist/db.d.cts",
+        "default": "./dist/db.cjs"
+      }
+    },
+    "./storage": {
+      "import": {
+        "types": "./dist/storage.d.ts",
+        "default": "./dist/storage.js"
+      },
+      "require": {
+        "types": "./dist/storage.d.cts",
+        "default": "./dist/storage.cjs"
+      }
+    },
+    "./realtime": {
+      "import": {
+        "types": "./dist/realtime.d.ts",
+        "default": "./dist/realtime.js"
+      },
+      "require": {
+        "types": "./dist/realtime.d.cts",
+        "default": "./dist/realtime.cjs"
+      }
+    },
+    "./functions": {
+      "import": {
+        "types": "./dist/functions.d.ts",
+        "default": "./dist/functions.js"
+      },
+      "require": {
+        "types": "./dist/functions.d.cts",
+        "default": "./dist/functions.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "CHANGELOG.md",
+    "SECURITY.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:contract": "node test/contract/run.mjs",
+    "check:version": "node scripts/check-version.mjs",
+    "check:tarball": "node scripts/check-tarball.mjs",
+    "check:supabase-free": "node scripts/check-supabase-free.mjs",
+    "prepublishOnly": "npm run check:version && npm run build && npm test",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "2.120.0",
+    "@types/node": "^22.20.7",
+    "happy-dom": "^21.0.4",
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "ws": "^8.23.1"
+  }
+}

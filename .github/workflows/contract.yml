@@ -1,0 +1,39 @@
+name: Contract
+
+# The same end-to-end flow against a real Backend, with this package and with the pinned
+# supabase-js (test/contract/run.mjs). Daily, so a server change that breaks either SDK
+# shows up before a customer reports it; and by hand before a release.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'staging or production'
+        required: true
+        default: staging
+        type: choice
+        options: [staging, production]
+  schedule:
+    - cron: '17 6 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    # Each environment holds that Backend's URL and keys as secrets.
+    environment: ${{ github.event.inputs.target || 'staging' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:contract
+        env:
+          NC_CONTRACT_URL: ${{ secrets.NC_CONTRACT_URL }}
+          NC_CONTRACT_PUBLISHABLE_KEY: ${{ secrets.NC_CONTRACT_PUBLISHABLE_KEY }}
+          NC_CONTRACT_SECRET_KEY: ${{ secrets.NC_CONTRACT_SECRET_KEY }}
+          NC_CONTRACT_FUNCTION: ${{ secrets.NC_CONTRACT_FUNCTION }}
