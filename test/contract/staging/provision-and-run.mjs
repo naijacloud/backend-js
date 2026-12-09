@@ -33,6 +33,8 @@ async function gql(query, variables = {}) {
 const BF = 'id name url state anonKey error database { id }'
 let project, backend
 let failed = false
+let functionName = ''
+let functionProblem = ''
 
 async function provision() {
   project = (await gql(`mutation($t:ID!,$n:String!){createProject(teamId:$t,name:$n,region:"eu-west"){id environments{id}}}`, { t: TEAM, n: `sdk-contract-${stamp}` })).createProject
@@ -74,18 +76,31 @@ async function provision() {
   log('realtime streaming contract_todos')
 
   // A Function with verify_jwt on, so the suite proves the user's token reaches it.
-  const zip = zipSync({ 'index.ts': strToU8(`Deno.serve(async (req) => new Response(JSON.stringify({ ok: true, auth: !!req.headers.get('authorization'), body: await req.text() }), { headers: { 'content-type': 'application/json' } }));`) })
-  const slot = (await gql(`mutation($i:CreateCloudFunctionUploadInput!){createCloudFunctionUpload(CreateCloudFunctionUploadInput:$i){uploadId url method headers{name value}}}`, { i: { projectId: project.id, environmentId: env, name: 'contract', sizeBytes: zip.length } })).createCloudFunctionUpload
-  const put = await fetch(slot.url, { method: slot.method, headers: Object.fromEntries(slot.headers.map((h) => [h.name, h.value])), body: zip })
-  if (!put.ok) throw new Error(`function upload ${put.status}`)
-  await gql(`mutation($i:DeployCloudFunctionInput!){deployCloudFunction(DeployCloudFunctionInput:$i){deployment{status}}}`, { i: { projectId: project.id, environmentId: env, name: 'contract', uploadId: slot.uploadId, verifyJwt: true, tier: 'STARTER' } })
-  for (const t0 = Date.now(); ; ) {
-    const r = await fetch(`${backend.url}/functions/v1/contract`, { method: 'POST', headers: { apikey: backend.anonKey, authorization: `Bearer ${backend.anonKey}` } }).catch(() => null)
-    if (r?.ok) break
-    if (Date.now() - t0 > 8 * 60_000) throw new Error(`function never answered (last ${r?.status})`)
-    await sleep(10_000)
+  // NC_SKIP_FUNCTION=1 skips it (e.g. while staging builds can't push to the registry).
+  if (process.env.NC_SKIP_FUNCTION !== '1') {
+  // A deploy problem is reported but doesn't stop the rest of the contract.
+  try {
+    const zip = zipSync({ 'index.ts': strToU8(`Deno.serve(async (req) => new Response(JSON.stringify({ ok: true, auth: !!req.headers.get('authorization'), body: await req.text() }), { headers: { 'content-type': 'application/json' } }));`) })
+    const slot = (await gql(`mutation($i:CreateCloudFunctionUploadInput!){createCloudFunctionUpload(CreateCloudFunctionUploadInput:$i){uploadId url method headers{name value}}}`, { i: { projectId: project.id, environmentId: env, name: 'contract', sizeBytes: zip.length } })).createCloudFunctionUpload
+    const put = await fetch(slot.url, { method: slot.method, headers: Object.fromEntries(slot.headers.map((h) => [h.name, h.value])), body: zip })
+    if (!put.ok) throw new Error(`function upload ${put.status}`)
+    const dep = (await gql(`mutation($i:DeployCloudFunctionInput!){deployCloudFunction(DeployCloudFunctionInput:$i){function{id} deployment{id status}}}`, { i: { projectId: project.id, environmentId: env, name: 'contract', uploadId: slot.uploadId, verifyJwt: true, tier: 'STARTER' } })).deployCloudFunction
+    log(`function deploy ${dep.deployment.id}: ${dep.deployment.status}`)
+    let last = ''
+    for (const t0 = Date.now(); ; ) {
+      const r = await fetch(`${backend.url}/functions/v1/contract`, { method: 'POST', headers: { apikey: backend.anonKey, authorization: `Bearer ${backend.anonKey}` } }).catch((e) => ({ ok: false, status: 0, text: async () => String(e) }))
+      if (r.ok) break
+      last = `${r.status} ${(await r.text()).slice(0, 200)}`
+      if (Date.now() - t0 > 10 * 60_000) throw new Error(`never answered in 10 min (last ${last})`)
+      await sleep(10_000)
+    }
+    functionName = 'contract'
+    log('function "contract" deployed and answering')
+  } catch (e) {
+    functionProblem = e.message
+    log(`✗ function: ${e.message} — running the contract without it`)
   }
-  log('function "contract" deployed and answering')
+  } else log('function step skipped (NC_SKIP_FUNCTION=1)')
 
   const secret = (await gql(`query($id:ID!){getBackend(id:$id){jwtSecret}}`, { id: backend.id })).getBackend.jwtSecret
   const serviceJwt = jwt.sign({ role: 'service_role', iss: 'naijacloud', ref: backend.name }, secret, { expiresIn: '2h' })
@@ -111,7 +126,7 @@ function runSuite(label, keys) {
       NC_CONTRACT_URL: backend.url,
       NC_CONTRACT_PUBLISHABLE_KEY: keys.pub,
       NC_CONTRACT_SECRET_KEY: keys.sec,
-      NC_CONTRACT_FUNCTION: 'contract',
+      NC_CONTRACT_FUNCTION: functionName,
     },
   })
   if (r.status !== 0) failed = true
@@ -132,5 +147,6 @@ try {
     log('cleaned up')
   }
 }
+if (functionProblem) { failed = true; log(`\n✗ the Function step failed: ${functionProblem}`) }
 log(failed ? '\n✗ contract FAILED' : '\n✓ contract passed: both SDKs, both key formats')
 process.exit(failed ? 1 : 0)

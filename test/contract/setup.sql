@@ -30,10 +30,9 @@ begin
   end if;
 end $$;
 
--- Storage: a private bucket where each user owns <their id>/…
-insert into storage.buckets (id, name, public)
-values ('contract', 'contract', false)
-on conflict (id) do nothing;
+-- Storage: in the private bucket "contract" each user owns <their id>/…
+-- The suite creates the bucket through the Storage API (createBucket): a
+-- Backend's buckets live in Naijacloud object storage, not in this table.
 
 drop policy if exists "contract own folder" on storage.objects;
 create policy "contract own folder" on storage.objects

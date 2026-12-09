@@ -11,7 +11,8 @@
  *   NC_CONTRACT_FUNCTION          optional: a Function name to invoke (expects 2xx)
  *   NC_CONTRACT_SDKS              optional: "naijacloud,supabase" (default both)
  *
- * The Backend needs test/contract/setup.sql run once. Run after `npm run build`.
+ * The Backend needs test/contract/setup.sql run once. The bucket is made through the
+ * Storage API by the suite itself (a Backend's buckets can't be made with SQL). Run after `npm run build`.
  * It creates one user per SDK and deletes it at the end, pass or fail.
  */
 import { randomUUID } from 'node:crypto'
@@ -69,6 +70,12 @@ async function flow(name, createClient) {
     await step('admin creates a confirmed user', async () => {
       const d = must(await admin.auth.admin.createUser({ email, password, email_confirm: true }), 'createUser')
       userId = d.user.id
+    })
+    await step('admin has the contract bucket (createBucket)', async () => {
+      const { data } = await admin.storage.getBucket('contract')
+      if (data) return
+      const { error } = await admin.storage.createBucket('contract', { public: false })
+      if (error && !/exist/i.test(error.message)) throw new Error(`createBucket: ${error.message}`)
     })
     await step('user signs in with a password', async () => {
       const d = must(await client.auth.signInWithPassword({ email, password }), 'signIn')

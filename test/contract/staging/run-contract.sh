@@ -17,7 +17,7 @@ TOKEN=$(docker exec -e OWNER="$OWNER" "$API" node -e '
   process.stdout.write(jwt.sign({ sub: process.env.OWNER, email: "owner@golden-path.test" }, process.env.JWT_SECRET, { expiresIn: "1h" }));
 ')
 [ -n "$TOKEN" ] || { echo "could not mint a session"; exit 1; }
-printf 'CP_TOKEN=%s\nTEAM_ID=%s\nKEEP=%s\n' "$TOKEN" "$TEAM_ID" "${KEEP:-}" > "$ENVF"
+printf 'CP_TOKEN=%s\nTEAM_ID=%s\nKEEP=%s\nNC_SKIP_FUNCTION=%s\n' "$TOKEN" "$TEAM_ID" "${KEEP:-}" "${NC_SKIP_FUNCTION:-}" > "$ENVF"
 unset TOKEN
 SDK_MOUNT=()
 SDK_SPEC="@naijacloud/backend"
