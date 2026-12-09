@@ -118,6 +118,7 @@ It began as the MIT-licensed supabase-js client libraries; see [NOTICE](NOTICE).
 * **Node.js:** 20 or newer.
 * **Also runs in:** Deno, Bun, Cloudflare Workers, the browser and React Native.
 * **No runtime dependencies.**
+* **Realtime on Node.js 20:** Node.js 20 has no built-in WebSocket. Pass one from the `ws` package: `createRealtime(url, key, { transport: WebSocket })`. Building a client never needs it; only opening the socket does.
 
 ## Licence
 

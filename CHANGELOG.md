@@ -29,4 +29,7 @@ First release, speaking protocol version 1: the Naijacloud Backend SDK for JavaS
   first use, so users stay signed in when an app switches SDK.
 - No runtime dependencies. Built from the MIT-licensed supabase-js 2.120.0 client libraries
   and the Phoenix channels client (see NOTICE), so the code changes only when we change it.
+- Building a client never needs a WebSocket. On Node.js 20 and edge runtimes, which have none,
+  only opening a Realtime socket fails, with a message saying what to pass. supabase-js throws
+  as soon as the client is built.
 - Not included: analytics (Iceberg) and vector buckets, and OpenTelemetry trace propagation.

@@ -19,10 +19,13 @@ create policy "own rows" on public.contract_todos
 -- Realtime: database changes on this table.
 do $$
 begin
-  if not exists (
-    select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime' and tablename = 'contract_todos'
-  ) then
+  -- Switching Realtime on (Backend › Realtime) creates the publication; until then
+  -- there is nothing to add to. Choosing the table there does the same as this.
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime' and tablename = 'contract_todos'
+     ) then
     alter publication supabase_realtime add table public.contract_todos;
   end if;
 end $$;

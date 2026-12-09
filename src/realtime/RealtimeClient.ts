@@ -13,6 +13,7 @@ import {
 import Serializer from './lib/serializer'
 import { httpEndpointURL } from './lib/transformers'
 import RealtimeChannel from './RealtimeChannel'
+
 import type { RealtimeChannelOptions } from './RealtimeChannel'
 import SocketAdapter from './phoenix/socketAdapter'
 import type {
@@ -24,6 +25,27 @@ import type {
   Timer,
   Vsn,
 } from './phoenix/types'
+
+/**
+ * Naijacloud: where there is no WebSocket (Node.js 20 and older), building a client must
+ * not throw, or `createClient` fails in a server that only uses auth and the database.
+ * The error is raised when something actually opens the socket instead.
+ */
+function deferredWebSocketConstructor(): typeof WebSocket {
+  try {
+    return WebSocketFactory.getWebSocketConstructor()
+  } catch (e) {
+    const reason = (e as Error).message
+    return class UnavailableWebSocket {
+      constructor() {
+        throw new Error(
+          `@naijacloud/backend/realtime: ${reason}\n\n` +
+            "Use Node.js 22 or newer, or pass a WebSocket implementation: createRealtime(url, key, { transport: WebSocket }) with WebSocket from the 'ws' package."
+        )
+      }
+    } as unknown as typeof WebSocket
+  }
+}
 
 type Fetch = typeof fetch
 
@@ -823,7 +845,7 @@ export default class RealtimeClient {
       2 * (options?.heartbeatIntervalMs ?? CONNECTION_TIMEOUTS.HEARTBEAT_INTERVAL)
 
     // @ts-ignore - mismatch between phoenix and supabase
-    result.transport = options?.transport ?? WebSocketFactory.getWebSocketConstructor()
+    result.transport = options?.transport ?? deferredWebSocketConstructor()
     result.params = options?.params
     result.logger = options?.logger
     result.heartbeatCallback = this._wrapHeartbeatCallback(options?.heartbeatCallback)
