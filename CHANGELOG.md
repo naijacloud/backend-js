@@ -7,7 +7,7 @@ versioned separately in [spec/PROTOCOL.md](spec/PROTOCOL.md).
 
 ## [Unreleased]
 
-## [0.1.0] - not yet released
+## [0.1.0] - 2026-12-09
 
 First release, speaking protocol version 1: the Naijacloud Backend SDK for JavaScript and TypeScript (TGL-3378).
 
